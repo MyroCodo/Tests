@@ -1,0 +1,21 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="512" height="512" rx="80" fill="#2563eb"/>
+  
+  <!-- Microphone icon representing TTS -->
+  <g transform="translate(256, 256)">
+    <!-- Microphone body -->
+    <rect x="-40" y="-120" width="80" height="140" rx="40" fill="white"/>
+    
+    <!-- Microphone stand -->
+    <path d="M -60 60 Q -60 100 0 100 Q 60 100 60 60" stroke="white" stroke-width="12" fill="none"/>
+    <line x1="0" y1="100" x2="0" y2="140" stroke="white" stroke-width="12"/>
+    <line x1="-50" y1="140" x2="50" y2="140" stroke="white" stroke-width="12" stroke-linecap="round"/>
+    
+    <!-- Sound waves -->
+    <path d="M -100 -40 Q -120 0 -100 40" stroke="white" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M 100 -40 Q 120 0 100 40" stroke="white" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M -130 -60 Q -160 0 -130 60" stroke="white" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M 130 -60 Q 160 0 130 60" stroke="white" stroke-width="8" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

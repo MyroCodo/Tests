@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">
+  <title>Quick Start Wizard - Emergency TTS Presenter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      margin: 0;
+      padding: 0;
+      font-size: 16pt;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .wizard-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      max-width: 700px;
+      width: 90%;
+      padding: 40px;
+    }
+
+    .wizard-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .wizard-header h1 {
+      margin: 0 0 10px 0;
+      font-size: 28pt;
+      color: #2c3e50;
+    }
+
+    .wizard-header p {
+      margin: 0;
+      font-size: 16pt;
+      color: #7f8c8d;
+    }
+
+    /* Progress indicator */
+    .progress-indicator {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      position: relative;
+    }
+
+    .progress-indicator::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #ecf0f1;
+      z-index: 0;
+    }
+
+    .progress-line {
+      position: absolute;
+      top: 20px;
+      left: 0;
+      height: 2px;
+      background: #3498db;
+      z-index: 1;
+      transition: width 0.3s ease;
+    }
+
+    .progress-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+      flex: 1;
+    }
+
+    .progress-step-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #ecf0f1;
+      border: 3px solid #ecf0f1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #95a5a6;
+      transition: all 0.3s ease;
+    }
+
+    .progress-step.active .progress-step-circle {
+      background: #3498db;
+      border-color: #3498db;
+      color: white;
+    }
+
+    .progress-step.completed .progress-step-circle {
+      background: #27ae60;
+      border-color: #27ae60;
+      color: white;
+    }
+
+    .progress-step-label {
+      margin-top: 8px;
+      font-size: 14pt;
+      color: #95a5a6;
+      text-align: center;
+    }
+
+    .progress-step.active .progress-step-label {
+      color: #3498db;
+      font-weight: 500;
+    }
+
+    .progress-step.completed .progress-step-label {
+      color: #27ae60;
+    }
+
+    /* Wizard steps */
+    .wizard-step {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .wizard-step.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .step-content {
+      min-height: 300px;
+    }
+
+    .step-title {
+      font-size: 22pt;
+      font-weight: 500;
+      margin: 0 0 20px 0;
+      color: #2c3e50;
+    }
+
+    .step-description {
+      font-size: 16pt;
+      color: #7f8c8d;
+      margin-bottom: 30px;
+      line-height: 1.6;
+    }
+
+    /* Form elements */
+    .form-group {
+      margin-bottom: 25px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 16pt;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #2c3e50;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="password"],
+    .form-group select {
+      width: 100%;
+      padding: 12px;
+      font-size: 16pt;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      font-family: inherit;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+
+    .form-group small {
+      display: block;
+      margin-top: 6px;
+      font-size: 14pt;
+      color: #7f8c8d;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: flex-start;
+      padding: 15px;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .radio-option:hover {
+      border-color: #3498db;
+      background: #f8f9fa;
+    }
+
+    .radio-option input[type="radio"] {
+      margin-right: 12px;
+      margin-top: 4px;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .radio-option-content {
+      flex: 1;
+    }
+
+    .radio-option-title {
+      font-size: 16pt;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .radio-option-description {
+      font-size: 14pt;
+      color: #7f8c8d;
+    }
+
+    .status-message {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      font-size: 16pt;
+    }
+
+    .status-message.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+
+    .status-message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status-message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .status-message.warning {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeaa7;
+    }
+
+    /* Buttons */
+    .wizard-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 40px;
+      padding-top: 30px;
+      border-top: 1px solid #ecf0f1;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      font-size: 16pt;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #3498db;
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #2980b9;
+    }
+
+    .btn-secondary {
+      background: #ecf0f1;
+      color: #2c3e50;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #bdc3c7;
+    }
+
+    .btn-success {
+      background: #27ae60;
+      color: white;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #229954;
+    }
+
+    .btn-skip {
+      background: transparent;
+      color: #7f8c8d;
+      text-decoration: underline;
+      padding: 12px;
+    }
+
+    .btn-skip:hover {
+      color: #2c3e50;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Welcome step specific */
+    .welcome-icon {
+      text-align: center;
+      font-size: 64pt;
+      margin-bottom: 20px;
+    }
+
+    .feature-list {
+      list-style: none;
+      padding: 0;
+      margin: 20px 0;
+    }
+
+    .feature-list li {
+      padding: 10px 0;
+      padding-left: 30px;
+      position: relative;
+      font-size: 16pt;
+    }
+
+    .feature-list li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: #27ae60;
+      font-weight: bold;
+    }
+
+    /* Audio test specific */
+    .audio-test-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .volume-control {
+      margin-top: 20px;
+    }
+
+    .volume-slider {
+      width: 100%;
+      height: 8px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #ddd;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      background: #3498db;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      background: #3498db;
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wizard-container">
+    <div class="wizard-header">
+      <h1>🎤 Quick Start Wizard</h1>
+      <p>Let's get you set up in under 5 minutes</p>
+    </div>
+
+    <!-- Progress indicator -->
+    <div class="progress-indicator">
+      <div class="progress-line" id="progress-line"></div>
+      <div class="progress-step active" data-step="0">
+        <div class="progress-step-circle">1</div>
+        <div class="progress-step-label">Welcome</div>
+      </div>
+      <div class="progress-step" data-step="1">
+        <div class="progress-step-circle">2</div>
+        <div class="progress-step-label">TTS Setup</div>
+      </div>
+      <div class="progress-step" data-step="2">
+        <div class="progress-step-circle">3</div>
+        <div class="progress-step-label">Audio Test</div>
+      </div>
+      <div class="progress-step" data-step="3">
+        <div class="progress-step-circle">4</div>
+        <div class="progress-step-label">Done</div>
+      </div>
+    </div>
+
+    <!-- Step 1: Welcome -->
+    <div class="wizard-step active" data-step="0">
+      <div class="step-content">
+        <div class="welcome-icon">👋</div>
+        <h2 class="step-title">Welcome to Emergency TTS Presenter</h2>
+        <p class="step-description">
+          This application helps you deliver presentations using text-to-speech technology.
+          Let's quickly configure your system to get you ready to present.
+        </p>
+        <ul class="feature-list">
+          <li>Convert text to natural-sounding speech</li>
+          <li>Load and navigate presentation scripts</li>
+          <li>Control playback with keyboard shortcuts</li>
+          <li>Works online (AWS Polly) or offline (local TTS)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Step 2: TTS Engine Setup -->
+    <div class="wizard-step" data-step="1">
+      <div class="step-content">
+        <h2 class="step-title">Choose Your TTS Engine</h2>
+        <p class="step-description">
+          Select how you want to generate speech. You can use cloud-based AWS Polly for high-quality voices,
+          or local TTS engines that work offline.
+        </p>
+
+        <div id="engine-status" class="status-message info hidden"></div>
+
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="radio" name="tts-engine" value="local" checked>
+            <div class="radio-option-content">
+              <div class="radio-option-title">Local TTS (Recommended for Quick Start)</div>
+              <div class="radio-option-description">
+                Uses your system's built-in text-to-speech. Works offline, no setup required.
+                <span id="local-tts-status"></span>
+              </div>
+            </div>
+          </label>
+
+          <label class="radio-option">
+            <input type="radio" name="tts-engine" value="aws">
+            <div class="radio-option-content">
+              <div class="radio-option-title">AWS Polly (High Quality)</div>
+              <div class="radio-option-description">
+                Cloud-based TTS with natural-sounding voices. Requires AWS credentials and internet connection.
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <!-- AWS Credentials Form (hidden by default) -->
+        <div id="aws-credentials-form" class="hidden" style="margin-top: 25px;">
+          <div class="form-group">
+            <label for="aws-region">AWS Region</label>
+            <select id="aws-region">
+              <option value="us-east-1">US East (N. Virginia)</option>
+              <option value="us-west-2">US West (Oregon)</option>
+              <option value="eu-west-1">EU (Ireland)</option>
+              <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="aws-access-key">Access Key ID</label>
+            <input type="text" id="aws-access-key" placeholder="AKIAIOSFODNN7EXAMPLE">
+            <small>Your AWS access key ID</small>
+          </div>
+
+          <div class="form-group">
+            <label for="aws-secret-key">Secret Access Key</label>
+            <input type="password" id="aws-secret-key" placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY">
+            <small>Your AWS secret access key (kept secure)</small>
+          </div>
+
+          <button class="btn btn-secondary" id="test-aws-btn" style="margin-top: 10px;">
+            Test Connection
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Audio Test -->
+    <div class="wizard-step" data-step="2">
+      <div class="step-content">
+        <h2 class="step-title">Test Your Audio</h2>
+        <p class="step-description">
+          Let's make sure everything is working correctly. Test your audio output and adjust the volume.
+        </p>
+
+        <div id="audio-test-status" class="status-message info hidden"></div>
+
+        <div class="form-group">
+          <label for="test-voice-select">Select Voice</label>
+          <select id="test-voice-select">
+            <option>Loading voices...</option>
+          </select>
+        </div>
+
+        <div class="volume-control">
+          <label for="test-volume-slider">Volume</label>
+          <input type="range" id="test-volume-slider" class="volume-slider" min="0" max="100" value="80">
+          <div style="text-align: right; margin-top: 8px; font-size: 16pt; color: #666;">
+            <span id="test-volume-value">80</span>%
+          </div>
+        </div>
+
+        <div class="audio-test-controls">
+          <button class="btn btn-primary" id="play-test-btn">
+            🔊 Play Test Audio
+          </button>
+          <button class="btn btn-secondary" id="stop-test-btn">
+            ⏹ Stop
+          </button>
+        </div>
+
+        <div style="margin-top: 30px; padding: 15px; background: #f8f9fa; border-radius: 6px;">
+          <strong style="font-size: 16pt;">Troubleshooting Tips:</strong>
+          <ul style="margin: 10px 0; padding-left: 20px; font-size: 14pt; color: #555;">
+            <li>Make sure your speakers or headphones are connected</li>
+            <li>Check your system volume is not muted</li>
+            <li>Try selecting a different voice if one doesn't work</li>
+            <li>For local TTS, ensure your system's TTS engine is installed</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Done -->
+    <div class="wizard-step" data-step="3">
+      <div class="step-content">
+        <div class="welcome-icon">🎉</div>
+        <h2 class="step-title">You're All Set!</h2>
+        <p class="step-description">
+          Your Emergency TTS Presenter is ready to use. Here are some quick tips to get started:
+        </p>
+
+        <ul class="feature-list">
+          <li><strong>Quick Text:</strong> Type in the text box and press Ctrl/Cmd+Enter to speak</li>
+          <li><strong>Scripts:</strong> Load a script file to navigate through prepared content</li>
+          <li><strong>Keyboard Shortcuts:</strong> Use Ctrl/Cmd+. to stop, arrow keys to navigate</li>
+          <li><strong>Presentation Mode:</strong> Press F11 for a distraction-free view</li>
+          <li><strong>Voice Settings:</strong> Click the settings button to customize voice and speed</li>
+        </ul>
+
+        <div class="status-message success" style="margin-top: 30px;">
+          <strong>Configuration saved!</strong> You can change these settings anytime from the Voice Settings dialog.
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation buttons -->
+    <div class="wizard-buttons">
+      <div>
+        <button class="btn btn-skip" id="skip-btn">Skip Setup</button>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-secondary" id="back-btn" disabled>Back</button>
+        <button class="btn btn-primary" id="next-btn">Next</button>
+        <button class="btn btn-success hidden" id="finish-btn">Start Using App</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="wizard.js"></script>
+</body>
+</html>

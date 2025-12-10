@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">
+  <title>Emergency TTS Presenter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      margin: 0;
+      padding: 0;
+      font-size: 16pt;
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+    }
+
+    /* Header */
+    .app-header {
+      padding: 16px 20px;
+      background: #2c3e50;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 60px;
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 20pt;
+      font-weight: 500;
+    }
+
+    .presentation-mode-toggle {
+      padding: 8px 16px;
+      background: #34495e;
+      border: none;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16pt;
+    }
+
+    .presentation-mode-toggle:hover {
+      background: #415a77;
+    }
+
+    /* Main content area */
+    .main-content {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Left panel - Text input and controls */
+    .left-panel {
+      flex: 0 0 400px;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #ddd;
+      padding: 20px;
+      gap: 20px;
+    }
+
+    /* Text input component */
+    .text-input-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .text-input-section h2 {
+      margin: 0;
+      font-size: 18pt;
+      font-weight: 500;
+    }
+
+    .text-input-wrapper {
+      position: relative;
+    }
+
+    #text-input {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px;
+      font-size: 16pt;
+      font-family: inherit;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      resize: vertical;
+    }
+
+    #text-input:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+
+    #text-input.processing {
+      border-color: #f39c12;
+      background: #fff9e6;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 16pt;
+      color: #666;
+    }
+
+    .char-count.warning {
+      color: #e74c3c;
+      font-weight: bold;
+    }
+
+    /* Controls panel */
+    .controls-section {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .controls-section h2 {
+      margin: 0;
+      font-size: 18pt;
+      font-weight: 500;
+    }
+
+    .control-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .control-btn {
+      padding: 12px;
+      font-size: 16pt;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #3498db;
+      color: white;
+      transition: background 0.2s;
+    }
+
+    .control-btn:hover:not(:disabled) {
+      background: #2980b9;
+    }
+
+    .control-btn:disabled {
+      background: #bdc3c7;
+      cursor: not-allowed;
+    }
+
+    .control-btn.stop {
+      background: #e74c3c;
+    }
+
+    .control-btn.stop:hover:not(:disabled) {
+      background: #c0392b;
+    }
+
+    .control-btn.nav {
+      background: #95a5a6;
+    }
+
+    .control-btn.nav:hover:not(:disabled) {
+      background: #7f8c8d;
+    }
+
+    /* Voice profile display */
+    .voice-profile {
+      padding: 12px;
+      background: #ecf0f1;
+      border-radius: 4px;
+      font-size: 16pt;
+    }
+
+    .voice-profile-label {
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .voice-profile-value {
+      color: #555;
+    }
+
+    /* Playback state indicator */
+    .playback-state {
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 16pt;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .playback-state.idle {
+      background: #ecf0f1;
+      color: #7f8c8d;
+    }
+
+    .playback-state.processing {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .playback-state.playing {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .playback-state.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    /* Volume control */
+    .volume-control {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .volume-control label {
+      font-size: 16pt;
+      font-weight: 500;
+    }
+
+    .volume-slider {
+      width: 100%;
+      height: 8px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #ddd;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      background: #3498db;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      background: #3498db;
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+    }
+
+    .volume-value {
+      text-align: right;
+      font-size: 16pt;
+      color: #666;
+    }
+
+    /* Settings button */
+    .settings-btn {
+      padding: 12px;
+      font-size: 16pt;
+      border: 2px solid #3498db;
+      border-radius: 4px;
+      background: white;
+      color: #3498db;
+      cursor: pointer;
+    }
+
+    .settings-btn:hover {
+      background: #3498db;
+      color: white;
+    }
+
+    /* Right panel - Script view */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .script-view-section {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 10px;
+    }
+
+    .script-view-section h2 {
+      margin: 0;
+      font-size: 18pt;
+      font-weight: 500;
+    }
+
+    .script-blocks {
+      flex: 1;
+      overflow-y: auto;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+    }
+
+    .script-block {
+      padding: 16px;
+      margin-bottom: 10px;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: white;
+    }
+
+    .script-block:hover {
+      border-color: #3498db;
+      background: #f8f9fa;
+    }
+
+    .script-block.current {
+      border-color: #3498db;
+      background: #e3f2fd;
+    }
+
+    .script-block-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 16pt;
+      color: #666;
+    }
+
+    .script-block-number {
+      font-weight: 500;
+    }
+
+    .script-block-lines {
+      font-size: 16pt;
+    }
+
+    .script-block-text {
+      font-size: 16pt;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .no-script {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #999;
+      font-size: 16pt;
+    }
+
+    /* Voice settings dialog */
+    .dialog-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dialog-overlay.visible {
+      display: flex;
+    }
+
+    .dialog {
+      background: white;
+      border-radius: 8px;
+      padding: 24px;
+      max-width: 600px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .dialog h2 {
+      margin: 0 0 20px 0;
+      font-size: 20pt;
+    }
+
+    .dialog-section {
+      margin-bottom: 20px;
+    }
+
+    .dialog-section label {
+      display: block;
+      font-size: 16pt;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .dialog-section select,
+    .dialog-section input[type="range"] {
+      width: 100%;
+      padding: 8px;
+      font-size: 16pt;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+    }
+
+    .slider-value {
+      text-align: right;
+      margin-top: 4px;
+      font-size: 16pt;
+      color: #666;
+    }
+
+    .dialog-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 24px;
+    }
+
+    .dialog-btn {
+      padding: 10px 20px;
+      font-size: 16pt;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .dialog-btn.primary {
+      background: #3498db;
+      color: white;
+    }
+
+    .dialog-btn.primary:hover {
+      background: #2980b9;
+    }
+
+    .dialog-btn.secondary {
+      background: #ecf0f1;
+      color: #333;
+    }
+
+    .dialog-btn.secondary:hover {
+      background: #bdc3c7;
+    }
+
+    /* Presentation mode styles */
+    body.presentation-mode .app-header,
+    body.presentation-mode .left-panel,
+    body.presentation-mode .settings-btn {
+      display: none;
+    }
+
+    body.presentation-mode .right-panel {
+      padding: 40px;
+    }
+
+    body.presentation-mode .script-block-text {
+      font-size: 24pt;
+    }
+
+    body.presentation-mode .script-block-header {
+      font-size: 18pt;
+    }
+
+    /* Hidden class */
+    .hidden {
+      display: none !important;
+    }
+
+    /* Error dialog styles */
+    .error-dialog {
+      max-width: 700px;
+    }
+
+    .error-message {
+      padding: 16px;
+      background: #f8d7da;
+      border: 2px solid #f5c6cb;
+      border-radius: 4px;
+      color: #721c24;
+      font-size: 16pt;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .error-suggestion {
+      padding: 16px;
+      background: #fff3cd;
+      border: 2px solid #ffeaa7;
+      border-radius: 4px;
+      color: #856404;
+      font-size: 16pt;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .error-suggestion:empty {
+      display: none;
+    }
+
+    .error-suggestion ul {
+      margin: 8px 0;
+      padding-left: 24px;
+    }
+
+    .error-suggestion li {
+      margin: 4px 0;
+    }
+
+    .error-details-section {
+      margin-bottom: 16px;
+    }
+
+    .error-details-toggle {
+      padding: 8px 16px;
+      font-size: 16pt;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      background: white;
+      color: #333;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+    }
+
+    .error-details-toggle:hover {
+      background: #f8f9fa;
+    }
+
+    .error-details {
+      margin-top: 12px;
+      padding: 12px;
+      background: #f8f9fa;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .error-details pre {
+      margin: 0;
+      font-family: 'Courier New', monospace;
+      font-size: 16pt;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <div class="app-header">
+      <h1>Emergency TTS Presenter</h1>
+      <button class="presentation-mode-toggle" id="presentation-toggle">
+        Presentation Mode (F11)
+      </button>
+    </div>
+
+    <!-- Main content -->
+    <div class="main-content">
+      <!-- Left panel -->
+      <div class="left-panel">
+        <!-- Text input section -->
+        <div class="text-input-section">
+          <h2>Quick Text</h2>
+          <div class="text-input-wrapper">
+            <textarea 
+              id="text-input" 
+              placeholder="Type text here and press Ctrl/Cmd+Enter to speak..."
+              maxlength="500"
+            ></textarea>
+          </div>
+          <div class="char-count" id="char-count">0 / 500</div>
+        </div>
+
+        <!-- Controls section -->
+        <div class="controls-section">
+          <h2>Controls</h2>
+          
+          <div class="control-buttons">
+            <button class="control-btn" id="speak-btn">
+              🔊 Speak
+            </button>
+            <button class="control-btn stop" id="stop-btn">
+              ⏹ Stop
+            </button>
+            <button class="control-btn nav" id="prev-btn">
+              ⬆ Previous
+            </button>
+            <button class="control-btn nav" id="next-btn">
+              ⬇ Next
+            </button>
+          </div>
+
+          <div class="playback-state idle" id="playback-state">
+            Ready
+          </div>
+
+          <div class="voice-profile" id="voice-profile">
+            <div class="voice-profile-label">Voice:</div>
+            <div class="voice-profile-value" id="voice-name">Loading...</div>
+          </div>
+
+          <div class="volume-control">
+            <label for="volume-slider">Volume</label>
+            <input 
+              type="range" 
+              id="volume-slider" 
+              class="volume-slider"
+              min="0" 
+              max="100" 
+              value="80"
+            >
+            <div class="volume-value" id="volume-value">80%</div>
+          </div>
+
+          <button class="settings-btn" id="settings-btn">
+            ⚙️ Voice Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- Right panel -->
+      <div class="right-panel">
+        <div class="script-view-section">
+          <h2>Script</h2>
+          <div class="script-blocks" id="script-blocks">
+            <div class="no-script">
+              No script loaded. Use File → Open Script to load a script.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice settings dialog -->
+  <div class="dialog-overlay" id="settings-dialog">
+    <div class="dialog">
+      <h2>Voice Settings</h2>
+      
+      <div class="dialog-section">
+        <label for="voice-select">Voice</label>
+        <select id="voice-select">
+          <option>Loading voices...</option>
+        </select>
+      </div>
+
+      <div class="dialog-section">
+        <label for="rate-slider">Speech Rate</label>
+        <input 
+          type="range" 
+          id="rate-slider"
+          min="50" 
+          max="200" 
+          value="100"
+        >
+        <div class="slider-value" id="rate-value">100%</div>
+      </div>
+
+      <div class="dialog-section">
+        <label for="pitch-slider">Pitch</label>
+        <input 
+          type="range" 
+          id="pitch-slider"
+          min="80" 
+          max="120" 
+          value="100"
+        >
+        <div class="slider-value" id="pitch-value">0%</div>
+      </div>
+
+      <div class="dialog-buttons">
+        <button class="dialog-btn secondary" id="test-audio-btn">
+          🔊 Test Audio
+        </button>
+        <button class="dialog-btn secondary" id="cancel-settings-btn">
+          Cancel
+        </button>
+        <button class="dialog-btn primary" id="save-settings-btn">
+          Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error dialog -->
+  <div class="dialog-overlay" id="error-dialog">
+    <div class="dialog error-dialog">
+      <h2>⚠️ Error</h2>
+      
+      <div class="error-message" id="error-message">
+        An error occurred
+      </div>
+
+      <div class="error-suggestion" id="error-suggestion">
+        <!-- Actionable suggestions will be displayed here -->
+      </div>
+
+      <div class="error-details-section">
+        <button class="error-details-toggle" id="error-details-toggle">
+          Show Details
+        </button>
+        <div class="error-details hidden" id="error-details">
+          <pre id="error-details-text"></pre>
+        </div>
+      </div>
+
+      <div class="dialog-buttons">
+        <button class="dialog-btn secondary" id="copy-error-btn">
+          📋 Copy Error Details
+        </button>
+        <button class="dialog-btn primary" id="close-error-btn">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
